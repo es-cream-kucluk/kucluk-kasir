@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Pengguna Sistem - Kuccluck Ice Cream & Jasuke</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-4">
+    <!-- Header Halaman -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-1">Kelola Pengguna Sistem</h4>
+            <p class="text-muted mb-0">Manajemen akun Admin dan Petugas Kuccluck Ice Cream & Jasuke.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+            <i class="bi bi-person-plus me-1"></i> Tambah Pengguna
+        </button>
+    </div>
+
+    <!-- Container Alert Notifikasi -->
+    <div id="alert-container"></div>
+
+    <!-- Tabel Pengguna -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Lengkap</th>
+                            <th>Username</th>
+                            <th>Role / Hak Akses</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                        <!-- Diisi otomatis oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit Pengguna -->
+<div class="modal fade" id="modalEditUser" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formEditUser" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="editModalTitle">Edit Pengguna</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit_id_user">
+                <div class="mb-3">
+                    <label class="form-label">Nama Lengkap</label>
+                    <input type="text" id="edit_nama_lengkap" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password Baru <small class="text-muted">(Kosongkan jika tidak diganti)</small></label>
+                    <input type="password" id="edit_password_baru" class="form-control" placeholder="Isi hanya jika ingin reset password">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Role / Hak Akses</label>
+                        <select id="edit_role" class="form-select">
+                            <option value="petugas">Petugas</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Status Akun</label>
+                        <select id="edit_status" class="form-select">
+                            <option value="aktif">Aktif</option>
+                            <option value="nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Tambah User -->
+<div class="modal fade" id="modalTambahUser" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="formTambahUser" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Tambah Pengguna Baru</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Nama Lengkap</label>
+                    <input type="text" id="add_nama_lengkap" class="form-control" placeholder="Contoh: Budi Santoso" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="add_username" class="form-control" placeholder="Contoh: petugas1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="add_password" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Role / Hak Akses</label>
+                    <select id="add_role" class="form-select">
+                        <option value="petugas">Petugas</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Pengguna</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const STORAGE_KEY = 'kuccluck_users_data_v1';
+    const CURRENT_USER_ID = 1; // Simulasi akun admin yang sedang login
+
+    // Data awal jika localStorage masih kosong
+    const DEFAULT_USERS = [
+        { id_user: 1, nama_lengkap: 'Administrator', username: 'admin', password: 'password123', role: 'admin', status: 'aktif' },
+        { id_user: 2, nama_lengkap: 'Budi Santoso', username: 'petugas1', password: 'password123', role: 'petugas', status: 'aktif' }
+    ];
+
+    let users = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_USERS;
+
+    function saveUsers() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showAlert(message, type = 'success') {
+        const container = document.getElementById('alert-container');
+        container.innerHTML = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${escapeHtml(message)}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('users-table-body');
+        if (users.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data pengguna.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = users.map((u, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td class="fw-semibold">${escapeHtml(u.nama_lengkap)}</td>
+                <td><code>${escapeHtml(u.username)}</code></td>
+                <td>
+                    <span class="badge ${u.role === 'admin' ? 'bg-dark' : 'bg-info text-dark'}">
+                        ${u.role.toUpperCase()}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge ${u.status === 'aktif' ? 'bg-success' : 'bg-secondary'}">
+                        ${u.status.toUpperCase()}
+                    </span>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditModal(${u.id_user})">
+                        Edit
+                    </button>
+                    ${u.id_user !== CURRENT_USER_ID
+                        ? `<button type="button" class="btn btn-sm btn-outline-danger ms-1" onclick="deleteUser(${u.id_user})">Hapus</button>`
+                        : `<span class="text-muted small ms-1">(Akun Anda)</span>`
+                    }
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // Tambah Pengguna
+    document.getElementById('formTambahUser').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const nama_lengkap = document.getElementById('add_nama_lengkap').value.trim();
+        const username = document.getElementById('add_username').value.trim();
+        const password = document.getElementById('add_password').value;
+        const role = document.getElementById('add_role').value;
+
+        if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+            showAlert('Username sudah digunakan atau terjadi kesalahan.', 'danger');
+            return;
+        }
+
+        const nextId = users.length > 0 ? Math.max(...users.map(u => u.id_user)) + 1 : 1;
+        users.push({ id_user: nextId, nama_lengkap, username, password, role, status: 'aktif' });
+        saveUsers();
+        renderTable();
+
+        this.reset();
+        bootstrap.Modal.getInstance(document.getElementById('modalTambahUser')).hide();
+        showAlert('Pengguna baru berhasil ditambahkan!', 'success');
+    });
+
+    // Buka Modal Edit
+    function openEditModal(id) {
+        const user = users.find(u => u.id_user === id);
+        if (!user) return;
+
+        document.getElementById('editModalTitle').textContent = `Edit Pengguna: ${user.username}`;
+        document.getElementById('edit_id_user').value = user.id_user;
+        document.getElementById('edit_nama_lengkap').value = user.nama_lengkap;
+        document.getElementById('edit_password_baru').value = '';
+        document.getElementById('edit_role').value = user.role;
+        document.getElementById('edit_status').value = user.status;
+
+        new bootstrap.Modal(document.getElementById('modalEditUser')).show();
+    }
+
+    // Simpan Edit Pengguna
+    document.getElementById('formEditUser').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const id = parseInt(document.getElementById('edit_id_user').value, 10);
+        const user = users.find(u => u.id_user === id);
+        if (!user) return;
+
+        user.nama_lengkap = document.getElementById('edit_nama_lengkap').value.trim();
+        user.role = document.getElementById('edit_role').value;
+        user.status = document.getElementById('edit_status').value;
+
+        const passwordBaru = document.getElementById('edit_password_baru').value.trim();
+        if (passwordBaru) {
+            user.password = passwordBaru;
+        }
+
+        saveUsers();
+        renderTable();
+        bootstrap.Modal.getInstance(document.getElementById('modalEditUser')).hide();
+        showAlert('Data pengguna berhasil diperbarui!', 'success');
+    });
+
+    // Hapus Pengguna
+    function deleteUser(id) {
+        if (id === CURRENT_USER_ID) return;
+        if (!confirm('Yakin ingin menghapus pengguna ini?')) return;
+
+        users = users.filter(u => u.id_user !== id);
+        saveUsers();
+        renderTable();
+        showAlert('Pengguna berhasil dihapus!', 'success');
+    }
+
+    // Render awal
+    saveUsers();
+    renderTable();
+</script>
+</body>
+</html>
